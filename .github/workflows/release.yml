@@ -119,7 +119,8 @@ jobs:
             25
       - uses: gradle/actions/setup-gradle@v6
         with:
-          cache-read-only: true
+          # Snapshot runs on main save the full-target dependencies that no build job resolves.
+          cache-read-only: ${{ needs.prepare.outputs.is_snapshot != 'true' }}
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
       - name: Restore Kotlin Native
         uses: actions/cache/restore@v6
