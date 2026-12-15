@@ -58,10 +58,10 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          # kbuild requires Java 21; library compilation and tests use 17.
+          # Gradle runs on 25; library compilation and tests use 17.
           java-version: |
             17
-            21
+            25
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: false
@@ -70,15 +70,20 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.konan
-          key: ${{ runner.os }}-${{ runner.arch }}-konan-${{ inputs.fullTargets && 'full' || 'default' }}-${{ hashFiles('*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-konan-${{ inputs.fullTargets && 'full' || 'default' }}-${{ hashFiles('**/*.gradle.kts', '**/gradle.properties', '**/gradle-wrapper.properties', '**/*.versions.toml') }}
           restore-keys: ${{ runner.os }}-${{ runner.arch }}-konan-
       - name: Cache encrypted configuration state
         if: env.HAS_CONFIGURATION_CACHE == 'true'
         uses: actions/cache@v6
         with:
           path: .gradle/configuration-cache
-          key: ${{ runner.os }}-${{ runner.arch }}-configuration-${{ inputs.fullTargets && 'full' || 'default' }}-${{ hashFiles('*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}-${{ github.sha }}
-          restore-keys: ${{ runner.os }}-${{ runner.arch }}-configuration-${{ inputs.fullTargets && 'full' || 'default' }}-${{ hashFiles('*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}-
+          key: ${{ runner.os }}-${{ runner.arch }}-configuration-${{ inputs.fullTargets && 'full' || 'default' }}-${{ hashFiles('**/*.gradle.kts', '**/gradle.properties', '**/gradle-wrapper.properties', '**/*.versions.toml') }}-${{ github.sha }}
+          restore-keys: ${{ runner.os }}-${{ runner.arch }}-configuration-${{ inputs.fullTargets && 'full' || 'default' }}-${{ hashFiles('**/*.gradle.kts', '**/gradle.properties', '**/gradle-wrapper.properties', '**/*.versions.toml') }}-
+      - name: Test snapshot publication verification
+        if: runner.os == 'Linux'
+        run: |
+          javac -d "$RUNNER_TEMP/snapshot-tests" .github/scripts/VerifySnapshot*.java
+          java -cp "$RUNNER_TEMP/snapshot-tests" VerifySnapshotTest
       - name: Build and test
         run: |
           case "$RUNNER_OS" in
@@ -113,8 +118,8 @@ jobs:
         with:
           name: test-reports-${{ runner.os }}
           path: |
-            build/reports/tests/
-            build/test-results/
+            **/build/reports/tests/
+            **/build/test-results/
           if-no-files-found: ignore
       - name: Upload coverage
         if: runner.os == 'Linux' && github.event_name == 'push' && github.ref == 'refs/heads/main'
