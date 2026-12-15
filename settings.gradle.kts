@@ -1,7 +1,7 @@
 rootProject.name = "kencode"
 
 pluginManagement {
-    val kbuildVersion = "1.3.8"
+    val kbuildVersion = "1.3.9"
     repositories {
         ivy {
             url = uri("https://github.com/Eignex/kbuild/releases/download")
@@ -13,7 +13,7 @@ pluginManagement {
         mavenCentral()
     }
     resolutionStrategy.eachPlugin {
-        if (requested.id.id in setOf("com.eignex.kmp", "com.eignex.publish.github", "org.jetbrains.kotlin.plugin.serialization")) {
+        if (requested.id.id in setOf("com.eignex.kmp", "com.eignex.jvm", "com.eignex.cli", "com.eignex.publish.github", "org.jetbrains.kotlin.plugin.serialization")) {
             useModule("com.eignex:kbuild:$kbuildVersion")
         }
     }

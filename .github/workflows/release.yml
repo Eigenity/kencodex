@@ -103,13 +103,20 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.revision }}
           persist-credentials: false
+      - name: Isolate the snapshot publication attempt
+        if: env.IS_SNAPSHOT == 'true'
+        shell: bash
+        run: |
+          # Maven counts uploads per artifact; a fresh version keeps every target on build one.
+          # Resolve here so rerunning only a failed publish job also gets a fresh version.
+          echo "RELEASE_VERSION=${RELEASE_VERSION%-SNAPSHOT}-ci.${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}-SNAPSHOT" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          # kbuild requires Java 21; library compilation and tests use 17.
+          # Gradle runs on 25; library compilation and tests use 17.
           java-version: |
             17
-            21
+            25
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: true
@@ -118,15 +125,15 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ~/.konan
-          key: ${{ runner.os }}-${{ runner.arch }}-konan-full-${{ hashFiles('*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-konan-full-${{ hashFiles('**/*.gradle.kts', '**/gradle.properties', '**/gradle-wrapper.properties', '**/*.versions.toml') }}
           restore-keys: ${{ runner.os }}-${{ runner.arch }}-konan-
       - name: Restore encrypted configuration state
         if: env.HAS_CONFIGURATION_CACHE == 'true'
         uses: actions/cache/restore@v6
         with:
           path: .gradle/configuration-cache
-          key: ${{ runner.os }}-${{ runner.arch }}-configuration-full-${{ hashFiles('*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}-${{ github.sha }}
-          restore-keys: ${{ runner.os }}-${{ runner.arch }}-configuration-full-${{ hashFiles('*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}-
+          key: ${{ runner.os }}-${{ runner.arch }}-configuration-full-${{ hashFiles('**/*.gradle.kts', '**/gradle.properties', '**/gradle-wrapper.properties', '**/*.versions.toml') }}-${{ github.sha }}
+          restore-keys: ${{ runner.os }}-${{ runner.arch }}-configuration-full-${{ hashFiles('**/*.gradle.kts', '**/gradle.properties', '**/gradle-wrapper.properties', '**/*.versions.toml') }}-
       - name: Publish RC to GitHub only
         if: env.IS_TEST_RELEASE == 'true'
         env:
@@ -145,9 +152,12 @@ jobs:
         env:
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.CENTRAL_PORTAL_USER }}
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.CENTRAL_PORTAL_PASSWORD }}
-          ORG_GRADLE_PROJECT_signingKey: ${{ secrets.SIGNING_KEY }}
-          ORG_GRADLE_PROJECT_signingPassword: ${{ secrets.SIGNING_PASSWORD }}
         run: ./gradlew publishAllPublicationsToSonatypeSnapshotsRepository -Ptargets.full -PciVersion="$RELEASE_VERSION"
+      - name: Verify one snapshot pin for every publication
+        if: env.IS_SNAPSHOT == 'true'
+        run: |
+          pin=$(java .github/scripts/VerifySnapshot.java "$RELEASE_VERSION" build/publications)
+          echo "Published ${GITHUB_REPOSITORY#*/} pin: \`$pin\`" >> "$GITHUB_STEP_SUMMARY"
       - name: Create GitHub release
         if: github.ref_type == 'tag' && env.IS_SNAPSHOT == 'false' && env.IS_TEST_RELEASE != 'true'
         uses: softprops/action-gh-release@v3
