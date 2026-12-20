@@ -121,7 +121,12 @@ jobs:
         with:
           # Snapshot runs on main save the full-target dependencies that no build job resolves.
           cache-read-only: ${{ needs.prepare.outputs.is_snapshot != 'true' }}
+          gradle-home-cache-strict-match: true
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+      - name: Configure Maven Central mirror
+        run: |
+          mkdir -p "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+          cp .github/scripts/maven-central-mirror.init.gradle.kts "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d/"
       - name: Restore Kotlin Native
         uses: actions/cache/restore@v6
         with:
