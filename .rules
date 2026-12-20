@@ -1,0 +1,7 @@
+# kencode working notes
+
+## GitHub PR reviews
+
+- Complete the GitHub review cycle before merging a PR. Address every finding, push the fixes,
+  and request a fresh review. Repeat until a review of the latest PR head has completed with
+  no findings. Merge only after that review completes.
