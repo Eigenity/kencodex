@@ -18,6 +18,7 @@ repositories {
 eignexPublish {
     description.set("KEncode is a kotlinx.serialization library that produces short ASCII-safe texts for eg URLs or file names.")
     githubRepo.set("Eignex/kencode")
+    dokkaSourceLinkRef.set("main")
 }
 
 // Routine checks cover JVM + Linux x64; release validation opts into every target.
@@ -35,7 +36,7 @@ kotlin {
     if (fullTargets) {
         js { browser(); nodejs() }
         wasmJs { browser(); nodejs() }
-        wasmWasi { nodejs() }
+        wasmWasi { wasmtime() }
         linuxArm64()
         macosArm64(); mingwX64()
         iosX64(); iosArm64(); iosSimulatorArm64()
@@ -61,13 +62,6 @@ kotlin {
 dokka {
     dokkaSourceSets.configureEach {
         includes.from("package.md")
-        sourceLink {
-            localDirectory.set(projectDir.resolve("src"))
-            val sub = projectDir.relativeTo(rootDir).invariantSeparatorsPath
-            val prefix = if (sub.isEmpty()) "src" else "$sub/src"
-            remoteUrl("https://github.com/Eignex/${rootProject.name}/blob/main/$prefix")
-            remoteLineSuffix.set("#L")
-        }
     }
 }
 

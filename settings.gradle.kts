@@ -1,7 +1,7 @@
 rootProject.name = "kencode"
 
 pluginManagement {
-    val kbuildVersion = "1.3.9"
+    val kbuildVersion = "1.4.0"
     repositories {
         ivy {
             url = uri("https://github.com/Eignex/kbuild/releases/download")
